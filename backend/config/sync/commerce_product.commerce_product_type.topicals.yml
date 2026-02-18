@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies: {}
+id: topicals
+label: Topicals
+description: 'Cannabis-infused creams, balms, lotions, and transdermal patches for localized relief.'
+variationType: topicals
+variationTypes:
+  - topicals
+multipleVariations: true
+injectVariationFields: true
+traits: {}
+locked: false

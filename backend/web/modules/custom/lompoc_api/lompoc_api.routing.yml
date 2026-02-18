@@ -1,0 +1,93 @@
+# ── Stores ────────────────────────────────────────────────────
+lompoc_api.stores.list:
+  path: '/api/v1/stores'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\StoreController::list'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+
+lompoc_api.stores.get:
+  path: '/api/v1/stores/{slug}'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\StoreController::get'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+
+# ── Products (per-store inventory) ────────────────────────────
+lompoc_api.products.by_store:
+  path: '/api/v1/stores/{slug}/products'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\ProductController::byStore'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+
+lompoc_api.products.search:
+  path: '/api/v1/products/search'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\ProductController::search'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+
+# ── Orders ────────────────────────────────────────────────────
+lompoc_api.orders.list:
+  path: '/api/v1/orders'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\OrderController::list'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+lompoc_api.orders.create:
+  path: '/api/v1/orders'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\OrderController::createOrder'
+  methods: [POST]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+lompoc_api.orders.get:
+  path: '/api/v1/orders/{order_id}'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\OrderController::get'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+# ── Addresses ─────────────────────────────────────────────────
+lompoc_api.addresses.list:
+  path: '/api/v1/addresses'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\AddressController::list'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+lompoc_api.addresses.create:
+  path: '/api/v1/addresses'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\AddressController::createAddress'
+  methods: [POST]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+# ── ID Verification ──────────────────────────────────────────
+lompoc_api.id_verification.upload:
+  path: '/api/v1/id-verification'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\IdVerificationController::upload'
+  methods: [POST]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+# ── Current User ──────────────────────────────────────────────
+lompoc_api.user.me:
+  path: '/api/v1/me'
+  defaults:
+    _controller: '\Drupal\lompoc_api\Controller\UserController::me'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'

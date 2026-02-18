@@ -1,0 +1,8 @@
+name: 'Lompoc POS'
+type: module
+description: 'POS customizations: receipt templates, Stripe Terminal integration, cash drawer event logging, and offline mode support.'
+package: BudHound
+core_version_requirement: ^10
+dependencies:
+  - drupal:commerce_pos
+  - drupal:commerce_order

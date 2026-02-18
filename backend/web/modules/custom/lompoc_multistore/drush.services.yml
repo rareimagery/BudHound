@@ -1,0 +1,5 @@
+services:
+  lompoc_multistore.commands:
+    class: Drupal\lompoc_multistore\Commands\StoreCommands
+    tags:
+      - { name: drush.command }

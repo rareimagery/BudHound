@@ -1,0 +1,4 @@
+services:
+  lompoc_api.budhound_database:
+    class: Drupal\lompoc_api\Service\BudhoundDatabase
+    arguments: ['@database']

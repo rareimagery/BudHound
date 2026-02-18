@@ -1,0 +1,30 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_type.flower
+    - field.storage.commerce_product.field_brand
+    - taxonomy.vocabulary.brands
+  module:
+    - taxonomy
+id: commerce_product.flower.field_brand
+field_name: field_brand
+entity_type: commerce_product
+bundle: flower
+label: Brand
+description: 'Product brand or manufacturer. Start typing to select or create a new brand.'
+required: false
+translatable: false
+default_value: {}
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      brands: brands
+    sort:
+      field: name
+      direction: asc
+    auto_create: true
+    auto_create_bundle: brands
+field_type: entity_reference

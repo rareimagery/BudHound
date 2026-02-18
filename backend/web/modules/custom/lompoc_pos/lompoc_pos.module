@@ -1,0 +1,51 @@
+<?php
+
+/**
+ * @file
+ * Lompoc POS module — in-store point-of-sale customizations.
+ */
+
+/**
+ * Implements hook_commerce_pos_receipt_alter().
+ *
+ * Adds required California cannabis compliance language to all POS receipts.
+ */
+function lompoc_pos_commerce_pos_receipt_alter(&$receipt_data) {
+  $receipt_data['compliance_footer'] = implode("\n", [
+    '---',
+    'IMPORTANT: For use only by persons 21 years of age or older.',
+    'Keep out of reach of children.',
+    'This product has not been analyzed or approved by the FDA.',
+    'There is limited information on the side effects of using this product.',
+    'License: ' . ($receipt_data['store_license'] ?? 'C10-XXXXXXX-LIC'),
+    '---',
+  ]);
+}
+
+/**
+ * Implements hook_commerce_pos_transaction_complete().
+ *
+ * Logs cash drawer open event after a cash transaction completes.
+ */
+function lompoc_pos_commerce_pos_transaction_complete($transaction) {
+  if ($transaction->payment_method === 'cash') {
+    _lompoc_pos_log_cash_drawer_event('open', $transaction->id);
+  }
+}
+
+/**
+ * Logs a cash drawer event to the database.
+ *
+ * @param string $event_type
+ *   'open' | 'close' | 'count'
+ * @param string $transaction_id
+ *   Related POS transaction UUID.
+ */
+function _lompoc_pos_log_cash_drawer_event($event_type, $transaction_id = NULL) {
+  \Drupal::logger('lompoc_pos')->info('Cash drawer @event — transaction: @tid', [
+    '@event' => $event_type,
+    '@tid' => $transaction_id ?? 'N/A',
+  ]);
+
+  // TODO: Write to pos_cash_drawer_events table (Phase 4).
+}

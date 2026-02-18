@@ -1,0 +1,168 @@
+<?php
+
+/**
+ * @file
+ * Cannabis Compliance module for BudHound.
+ *
+ * Enforces California cannabis regulations:
+ * - Age verification (21+) at API and order level
+ * - Per-transaction and daily purchase limits
+ * - Delivery zone validation
+ * - ID verification upload and review workflow
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Database\Database;
+
+/**
+ * California cannabis purchase limits.
+ */
+const CANNABIS_MAX_FLOWER_GRAMS = 28.5;
+const CANNABIS_MAX_CONCENTRATE_GRAMS = 8.0;
+const CANNABIS_MAX_EDIBLE_MG_THC = 2000;
+
+/**
+ * Returns a connection to the budhound_db platform database.
+ */
+function _cannabis_compliance_platform_db() {
+  return Database::getConnection('default', 'budhound');
+}
+
+/**
+ * Implements hook_commerce_order_presave().
+ *
+ * Validates age verification and purchase limits before order is saved.
+ */
+function cannabis_compliance_commerce_order_presave(EntityInterface $order) {
+  $customer_id = $order->getCustomerId();
+  if (!$customer_id) {
+    throw new \Exception('Orders require an authenticated customer.');
+  }
+
+  $user = \Drupal\user\Entity\User::load($customer_id);
+  if (!$user) {
+    throw new \Exception('Customer not found.');
+  }
+
+  // Enforce age verification for online orders.
+  if (!_cannabis_compliance_is_age_verified($user)) {
+    throw new \Exception('Age verification required. Please upload a valid government-issued ID.');
+  }
+
+  // Enforce CA daily purchase limits (cross-store).
+  _cannabis_compliance_check_purchase_limits($order, $user);
+}
+
+/**
+ * Checks if a user has completed age verification.
+ */
+function _cannabis_compliance_is_age_verified($user): bool {
+  // Check Drupal field first.
+  if ($user->hasField('field_age_verified') && !$user->get('field_age_verified')->isEmpty()) {
+    if ((bool) $user->get('field_age_verified')->value) {
+      return TRUE;
+    }
+  }
+
+  // Check budhound_db for approved ID verification.
+  try {
+    $db = _cannabis_compliance_platform_db();
+    $approved = $db->query(
+      "SELECT 1 FROM id_verifications WHERE drupal_user_id = :uid AND status = 'approved' LIMIT 1",
+      [':uid' => $user->id()]
+    )->fetchField();
+
+    return (bool) $approved;
+  }
+  catch (\Exception $e) {
+    return FALSE;
+  }
+}
+
+/**
+ * Enforces California daily purchase limits across all stores.
+ *
+ * CA limits (adult use):
+ *  - 28.5g cannabis flower
+ *  - 8g concentrates
+ *  - 6 immature plants
+ *  - Edibles containing up to 2000mg THC
+ */
+function _cannabis_compliance_check_purchase_limits(EntityInterface $order, $user): void {
+  try {
+    $db = _cannabis_compliance_platform_db();
+
+    $today = $db->query(
+      "SELECT total_cannabis_grams, total_thc_mg, order_count
+       FROM daily_purchase_limits
+       WHERE drupal_user_id = :uid AND purchase_date = CURRENT_DATE",
+      [':uid' => $user->id()]
+    )->fetchAssoc();
+
+    if (!$today) {
+      return;
+    }
+
+    $current_grams = (float) $today['total_cannabis_grams'];
+    $current_thc_mg = (float) $today['total_thc_mg'];
+
+    if ($current_grams >= CANNABIS_MAX_FLOWER_GRAMS) {
+      throw new \Exception(sprintf(
+        'Daily cannabis purchase limit reached (%.1fg). California law limits purchases to %.1fg per day.',
+        $current_grams,
+        CANNABIS_MAX_FLOWER_GRAMS
+      ));
+    }
+
+    if ($current_thc_mg >= CANNABIS_MAX_EDIBLE_MG_THC) {
+      throw new \Exception(sprintf(
+        'Daily THC limit reached (%.0fmg). California law limits edible THC to %dmg per day.',
+        $current_thc_mg,
+        CANNABIS_MAX_EDIBLE_MG_THC
+      ));
+    }
+  }
+  catch (\PDOException $e) {
+    \Drupal::logger('cannabis_compliance')->error('Purchase limit check error: @msg', ['@msg' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Validates that a delivery address is within a store's licensed delivery zone.
+ *
+ * @param string $store_id
+ *   The store UUID (from budhound_db).
+ * @param string $zip_code
+ *   The delivery zip code.
+ *
+ * @return bool
+ *   TRUE if the zip code is in an active delivery zone for this store.
+ */
+function cannabis_compliance_validate_delivery_zone(string $store_id, string $zip_code): bool {
+  try {
+    $db = _cannabis_compliance_platform_db();
+    $result = $db->query(
+      "SELECT 1 FROM delivery_zones WHERE store_id = :store_id AND :zip = ANY(zip_codes) AND is_active = TRUE",
+      [':store_id' => $store_id, ':zip' => $zip_code]
+    )->fetchField();
+
+    return (bool) $result;
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('cannabis_compliance')->error('Delivery zone check failed: @error', ['@error' => $e->getMessage()]);
+    return FALSE;
+  }
+}
+
+/**
+ * Implements hook_menu_links_discovered_alter().
+ */
+function cannabis_compliance_menu_links_discovered_alter(&$links) {
+  $links['cannabis_compliance.id_verification_queue'] = [
+    'title' => 'ID Verification Queue',
+    'route_name' => 'lompoc_api.id_verification.upload',
+    'parent' => 'system.admin',
+    'description' => 'Review pending customer ID verification submissions.',
+    'weight' => 10,
+  ];
+}

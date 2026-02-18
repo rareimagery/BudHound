@@ -1,0 +1,74 @@
+<?php
+
+/**
+ * @file
+ * Lompoc Real-Time module.
+ *
+ * Fires HTTP webhooks to the Node.js Socket.io server when Drupal
+ * commerce events occur (order status changes, inventory updates).
+ * The Socket.io server then pushes updates to connected clients.
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+
+/**
+ * Implements hook_commerce_order_update().
+ *
+ * Notifies the Socket.io server when an order status changes.
+ */
+function lompoc_realtime_commerce_order_update(EntityInterface $order) {
+  $original = $order->original;
+  if (!$original) {
+    return;
+  }
+
+  $new_status = $order->getState()->getId();
+  $old_status = $original->getState()->getId();
+
+  if ($new_status !== $old_status) {
+    _lompoc_realtime_emit_webhook('order:status_changed', [
+      'order_id' => $order->uuid(),
+      'old_status' => $old_status,
+      'new_status' => $new_status,
+      'store_id' => $order->getStoreId(),
+      'customer_id' => $order->getCustomerId(),
+    ]);
+  }
+}
+
+/**
+ * Sends a webhook event to the Node.js Socket.io server.
+ *
+ * @param string $event
+ *   The event name (e.g., 'order:status_changed').
+ * @param array $data
+ *   The event payload.
+ */
+function _lompoc_realtime_emit_webhook($event, array $data) {
+  $socket_url = getenv('SOCKET_URL') ?: 'http://socket-server:3001';
+  $webhook_url = $socket_url . '/internal/webhook';
+
+  $client = \Drupal::httpClient();
+
+  try {
+    $client->post($webhook_url, [
+      'json' => [
+        'event' => $event,
+        'data' => $data,
+        'timestamp' => (new \DateTime())->format(\DateTime::ISO8601),
+      ],
+      'headers' => [
+        'Content-Type' => 'application/json',
+        'X-BudHound-Secret' => getenv('JWT_SECRET') ?: 'change_me_in_production',
+      ],
+      'timeout' => 5,
+    ]);
+  }
+  catch (\Exception $e) {
+    // Log but don't throw — real-time notifications are non-critical.
+    \Drupal::logger('lompoc_realtime')->warning(
+      'Webhook failed for event @event: @error',
+      ['@event' => $event, '@error' => $e->getMessage()]
+    );
+  }
+}

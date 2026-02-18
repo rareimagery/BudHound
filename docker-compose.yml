@@ -1,0 +1,162 @@
+services:
+  # ── PostgreSQL 16 ────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: budhound_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-budhound_db}
+      POSTGRES_USER: ${POSTGRES_USER:-budhound}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init_databases.sql:/docker-entrypoint-initdb.d/00_databases.sql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./database/seeds/sample_data.sql:/docker-entrypoint-initdb.d/02_seeds.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-budhound} -d ${POSTGRES_DB:-budhound_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis 7 ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: budhound_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── Drupal Commerce (PHP 8.2 + Apache) ───────────────────────
+  drupal:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: budhound_drupal
+    restart: unless-stopped
+    ports:
+      - "${PORT_DRUPAL:-8080}:80"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-budhound}:${POSTGRES_PASSWORD:-password}@postgres:5432/drupal_db
+      DRUPAL_CLIENT_ID: ${DRUPAL_CLIENT_ID:-budhound_frontend}
+      DRUPAL_CLIENT_SECRET: ${DRUPAL_CLIENT_SECRET:-change_me_in_production}
+    volumes:
+      - ./backend:/var/www/html
+      - drupal_files:/var/www/html/web/sites/default/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ── Socket.io Server (Real-Time Tracking) ────────────────────
+  socket-server:
+    build:
+      context: ./backend-socket
+      dockerfile: Dockerfile
+    container_name: budhound_socket
+    restart: unless-stopped
+    ports:
+      - "${PORT_SOCKET:-3001}:3001"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-budhound}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-budhound_db}
+      REDIS_URL: redis://redis:6379
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      PORT: 3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── Central Marketplace App ───────────────────────────────────
+  frontend-central:
+    build:
+      context: ./frontend-central
+      dockerfile: Dockerfile
+    container_name: budhound_central
+    restart: unless-stopped
+    ports:
+      - "${PORT_CENTRAL:-3000}:80"
+    environment:
+      VITE_API_URL: http://localhost:${PORT_DRUPAL:-8080}
+      VITE_SOCKET_URL: http://localhost:${PORT_SOCKET:-3001}
+      VITE_GOOGLE_MAPS_KEY: ${VITE_GOOGLE_MAPS_KEY:-}
+    depends_on:
+      - drupal
+      - socket-server
+
+  # ── White-Label Store App (Green Valley) ─────────────────────
+  frontend-store:
+    build:
+      context: ./frontend-store
+      dockerfile: Dockerfile
+      args:
+        STORE_ENV: .env.green-valley
+    container_name: budhound_store
+    restart: unless-stopped
+    ports:
+      - "${PORT_STORE:-3003}:80"
+    environment:
+      VITE_API_URL: http://localhost:${PORT_DRUPAL:-8080}
+      VITE_SOCKET_URL: http://localhost:${PORT_SOCKET:-3001}
+      VITE_STORE_ID: green-valley
+      VITE_STORE_NAME: "Green Valley Dispensary"
+      VITE_PRIMARY_COLOR: "#2D5F3F"
+      VITE_SECONDARY_COLOR: "#F5E6D3"
+    depends_on:
+      - drupal
+
+  # ── POS Terminal ──────────────────────────────────────────────
+  frontend-pos:
+    build:
+      context: ./frontend-pos
+      dockerfile: Dockerfile
+    container_name: budhound_pos
+    restart: unless-stopped
+    ports:
+      - "${PORT_POS:-3002}:80"
+    environment:
+      VITE_API_URL: http://localhost:${PORT_DRUPAL:-8080}
+    depends_on:
+      - drupal
+
+  # ── Driver App ────────────────────────────────────────────────
+  frontend-driver:
+    build:
+      context: ./frontend-driver
+      dockerfile: Dockerfile
+    container_name: budhound_driver
+    restart: unless-stopped
+    ports:
+      - "${PORT_DRIVER:-3004}:80"
+    environment:
+      VITE_API_URL: http://localhost:${PORT_DRUPAL:-8080}
+      VITE_SOCKET_URL: http://localhost:${PORT_SOCKET:-3001}
+      VITE_GOOGLE_MAPS_KEY: ${VITE_GOOGLE_MAPS_KEY:-}
+    depends_on:
+      - drupal
+      - socket-server
+
+volumes:
+  postgres_data:
+  redis_data:
+  drupal_files:

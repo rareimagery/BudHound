@@ -1,0 +1,87 @@
+{
+    "name": "budhound/platform",
+    "description": "BudHound Cannabis Delivery Platform — Drupal Commerce Backend",
+    "type": "project",
+    "license": "proprietary",
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "https://packages.drupal.org/8"
+        }
+    ],
+    "require": {
+        "composer/installers": "^2.0",
+        "drupal/core-composer-scaffold": "^10",
+        "drupal/core-project-message": "^10",
+        "drupal/core-recommended": "^10.4",
+        "drush/drush": "^12.0",
+
+        "drupal/commerce": "^2.38",
+        "drupal/commerce_shipping": "^2.7",
+        "drupal/commerce_pos": "^3.0@alpha",
+
+        "drupal/simple_oauth": "^5.2",
+        "drupal/consumers": "^1.18",
+        "drupal/jsonapi_extras": "^3.25",
+        "drupal/decoupled_router": "^2.0",
+
+        "drupal/address": "^2.0",
+        "drupal/token": "^1.13",
+        "drupal/pathauto": "^1.12",
+        "drupal/metatag": "^2.0",
+
+        "drupal/field_group": "^3.4",
+        "drupal/inline_entity_form": "^3.0"
+    },
+    "require-dev": {
+        "drupal/devel": "^5.1"
+    },
+    "conflict": {
+        "drupal/drupal": "*"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true,
+            "drupal/core-composer-scaffold": true,
+            "drupal/core-project-message": true,
+            "phpstan/extension-installer": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "php-http/discovery": true
+        },
+        "audit": {
+            "abandoned": "ignore",
+            "block-insecure": false
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "drupal-scaffold": {
+            "locations": {
+                "web-root": "web/"
+            }
+        },
+        "installer-paths": {
+            "web/core": ["type:drupal-core"],
+            "web/libraries/{$name}": ["type:drupal-library"],
+            "web/modules/contrib/{$name}": ["type:drupal-module"],
+            "web/profiles/contrib/{$name}": ["type:drupal-profile"],
+            "web/themes/contrib/{$name}": ["type:drupal-theme"],
+            "drush/Commands/contrib/{$name}": ["type:drupal-drush"],
+            "web/modules/custom/{$name}": ["type:drupal-custom-module"],
+            "web/themes/custom/{$name}": ["type:drupal-custom-theme"]
+        },
+        "drupal-core-project-message": {
+            "include-keys": ["homepage", "support"],
+            "post-create-project-cmd-message": [
+                "<bg=blue;fg=white>  BudHound Platform installed!  </>",
+                "",
+                "<fg=yellow>Next steps:</>",
+                "  * Run <comment>docker-compose up -d</comment>",
+                "  * Install Drupal: <comment>drush site:install standard --yes</comment>",
+                "  * Enable modules: <comment>drush en commerce commerce_product -y</comment>"
+            ]
+        }
+    }
+}

@@ -1,0 +1,160 @@
+<?php
+
+/**
+ * @file
+ * Lompoc Multi-Store module.
+ *
+ * Provides multi-store isolation, cross-store purchase limit enforcement,
+ * and store employee role management for the BudHound platform.
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Database\Database;
+
+/**
+ * Returns a connection to the budhound_db platform database.
+ */
+function _lompoc_multistore_platform_db() {
+  return Database::getConnection('default', 'budhound');
+}
+
+/**
+ * Implements hook_entity_access().
+ *
+ * Ensures store admins/budtenders can only access their own store's orders
+ * and inventory. Super-admins (platform operators) bypass this check.
+ */
+function lompoc_multistore_entity_access(EntityInterface $entity, $operation, AccountInterface $account) {
+  if ($account->hasPermission('administer commerce_store')) {
+    return AccessResult::neutral();
+  }
+
+  if ($entity->getEntityTypeId() === 'commerce_order') {
+    $store_id = $entity->getStoreId();
+    $user_store = _lompoc_multistore_get_employee_info($account->id());
+
+    if ($user_store && $store_id != $user_store['drupal_store_id']) {
+      return AccessResult::forbidden('Store employees can only access their own store\'s orders.');
+    }
+  }
+
+  return AccessResult::neutral();
+}
+
+/**
+ * Implements hook_commerce_order_presave().
+ *
+ * Enforces cross-store daily purchase limits before saving an order.
+ * California limits: 28.5g flower / 8g concentrate per day.
+ */
+function lompoc_multistore_commerce_order_presave(EntityInterface $order) {
+  if ($order->getState()->getId() !== 'draft') {
+    return;
+  }
+
+  $customer_id = $order->getCustomerId();
+  if (!$customer_id) {
+    return;
+  }
+
+  try {
+    $db = _lompoc_multistore_platform_db();
+
+    $limits = $db->query(
+      "SELECT total_cannabis_grams, total_thc_mg, order_count
+       FROM daily_purchase_limits
+       WHERE drupal_user_id = :uid AND purchase_date = CURRENT_DATE",
+      [':uid' => $customer_id]
+    )->fetchAssoc();
+
+    if ($limits) {
+      // CA daily limit: 28.5g cannabis.
+      $max_grams = 28.5;
+      if ((float) $limits['total_cannabis_grams'] >= $max_grams) {
+        throw new \Exception(
+          "Daily purchase limit reached ({$max_grams}g). California law limits cannabis purchases to {$max_grams}g per day across all dispensaries."
+        );
+      }
+
+      // Safety cap: no more than 10 orders per day per customer.
+      if ((int) $limits['order_count'] >= 10) {
+        throw new \Exception('Daily order limit reached. Please try again tomorrow.');
+      }
+    }
+  }
+  catch (\PDOException $e) {
+    \Drupal::logger('lompoc_multistore')->error('Purchase limit check failed: @error', ['@error' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Gets the store employee info for a Drupal user from budhound_db.
+ *
+ * @param int $drupal_uid
+ *   The Drupal user ID.
+ *
+ * @return array|null
+ *   Array with store_id, drupal_store_id, role, store_name; or NULL.
+ */
+function _lompoc_multistore_get_employee_info($drupal_uid) {
+  static $cache = [];
+
+  if (isset($cache[$drupal_uid])) {
+    return $cache[$drupal_uid];
+  }
+
+  try {
+    $db = _lompoc_multistore_platform_db();
+    $result = $db->query(
+      "SELECT se.store_id, se.role, s.drupal_store_id, s.name AS store_name
+       FROM store_employees se
+       JOIN stores s ON s.id = se.store_id
+       WHERE se.drupal_user_id = :uid AND se.is_active = TRUE
+       LIMIT 1",
+      [':uid' => $drupal_uid]
+    )->fetchAssoc();
+
+    $cache[$drupal_uid] = $result ?: NULL;
+    return $cache[$drupal_uid];
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('lompoc_multistore')->error('Employee lookup failed: @error', ['@error' => $e->getMessage()]);
+    return NULL;
+  }
+}
+
+/**
+ * Gets the store UUID associated with a Drupal user (employee role).
+ *
+ * @param int $drupal_uid
+ *   The Drupal user ID.
+ *
+ * @return string|null
+ *   The store UUID or NULL if not a store employee.
+ */
+function _lompoc_multistore_get_user_store_id($drupal_uid) {
+  $info = _lompoc_multistore_get_employee_info($drupal_uid);
+  return $info ? $info['store_id'] : NULL;
+}
+
+/**
+ * Checks if a user has a specific store role.
+ *
+ * @param int $drupal_uid
+ *   The Drupal user ID.
+ * @param string|array $roles
+ *   Role name(s) to check: 'admin', 'budtender', 'driver'.
+ *
+ * @return bool
+ *   TRUE if the user has at least one of the specified roles.
+ */
+function _lompoc_multistore_user_has_role($drupal_uid, $roles) {
+  $info = _lompoc_multistore_get_employee_info($drupal_uid);
+  if (!$info) {
+    return FALSE;
+  }
+  $roles = (array) $roles;
+  return in_array($info['role'], $roles, TRUE);
+}

@@ -1,0 +1,9 @@
+name: 'Lompoc API'
+type: module
+description: 'REST API endpoints for the BudHound React frontends. Bridges Drupal Commerce with the budhound_db platform tables.'
+package: BudHound
+core_version_requirement: ^10
+dependencies:
+  - drupal:user
+  - drupal:serialization
+  - lompoc_multistore:lompoc_multistore

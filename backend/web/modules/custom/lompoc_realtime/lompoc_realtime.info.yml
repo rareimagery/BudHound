@@ -1,0 +1,7 @@
+name: 'Lompoc Real-Time'
+type: module
+description: 'Bridges Drupal order events to the Node.js Socket.io server via HTTP webhooks. Fires events on order status changes and inventory updates.'
+package: BudHound
+core_version_requirement: ^10
+dependencies:
+  - drupal:commerce_order

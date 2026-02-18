@@ -1,0 +1,9 @@
+langcode: en
+status: true
+dependencies: {}
+id: flower
+label: Cannabis Flower
+orderItemType: default
+generateTitle: true
+traits: {}
+locked: false

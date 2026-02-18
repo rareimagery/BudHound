@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies: {}
+id: flower
+label: 'Cannabis Flower'
+description: 'Dried cannabis flower sold by weight (1g, 3.5g, 7g, 14g, 28g). Includes indica, sativa, and hybrid strains.'
+variationType: flower
+variationTypes:
+  - flower
+multipleVariations: true
+injectVariationFields: true
+traits: {}
+locked: false

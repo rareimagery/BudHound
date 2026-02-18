@@ -1,0 +1,8 @@
+langcode: en
+status: true
+dependencies: {}
+id: cannabis
+label: Cannabis Dispensary
+description: 'Licensed cannabis retail dispensary in Lompoc, CA.'
+traits: {}
+locked: false

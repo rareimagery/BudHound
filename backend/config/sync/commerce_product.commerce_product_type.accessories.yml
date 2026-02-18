@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies: {}
+id: accessories
+label: Accessories
+description: 'Non-cannabis accessories including pipes, papers, grinders, storage, and cleaning supplies.'
+variationType: accessories
+variationTypes:
+  - accessories
+multipleVariations: true
+injectVariationFields: true
+traits: {}
+locked: false

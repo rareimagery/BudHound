@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/Users/RareImagery/Desktop/Bud_Store/frontend-store/environments/.env.central-coast:*)",
+      "Bash(/Users/RareImagery/Desktop/Bud_Store/frontend-pos/src/pages/CloseShift.tsx:*)",
+      "Bash(docker stop:*)",
+      "Bash(docker-compose down:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(docker-compose ps:*)",
+      "Bash(curl:*)",
+      "Bash(docker-compose build:*)",
+      "Bash(docker-compose exec:*)"
+    ]
+  }
+}

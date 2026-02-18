@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies: {}
+id: tinctures
+label: 'Tinctures & Oils'
+description: 'Sublingual cannabis tinctures and oils. Dosage measured in THC/CBD milligrams per milliliter.'
+variationType: tinctures
+variationTypes:
+  - tinctures
+multipleVariations: true
+injectVariationFields: true
+traits: {}
+locked: false

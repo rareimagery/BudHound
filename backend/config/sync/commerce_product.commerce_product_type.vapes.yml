@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies: {}
+id: vapes
+label: 'Vapes & Cartridges'
+description: 'Vape cartridges, disposable pens, and pods. Available in 0.5g and 1g sizes.'
+variationType: vapes
+variationTypes:
+  - vapes
+multipleVariations: true
+injectVariationFields: true
+traits: {}
+locked: false

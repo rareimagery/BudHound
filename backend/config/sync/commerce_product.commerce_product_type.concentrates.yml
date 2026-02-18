@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies: {}
+id: concentrates
+label: Concentrates
+description: 'Cannabis concentrates including wax, shatter, live resin, rosin, and budder. High-potency extracts.'
+variationType: concentrates
+variationTypes:
+  - concentrates
+multipleVariations: true
+injectVariationFields: true
+traits: {}
+locked: false

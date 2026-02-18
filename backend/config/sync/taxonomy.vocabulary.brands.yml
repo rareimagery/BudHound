@@ -1,0 +1,8 @@
+langcode: en
+status: true
+dependencies: {}
+name: Brands
+vid: brands
+description: 'Cannabis product brands and manufacturers. New brands are auto-created when tagging products.'
+weight: 0
+new_revision: false

@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies: {}
+id: edibles
+label: Edibles
+description: 'Cannabis-infused food and beverages. Dosage measured in THC milligrams per serving.'
+variationType: edibles
+variationTypes:
+  - edibles
+multipleVariations: true
+injectVariationFields: true
+traits: {}
+locked: false

@@ -1,0 +1,9 @@
+name: 'Lompoc Multi-Store'
+type: module
+description: 'Multi-store management for BudHound. Enforces store isolation, cross-store purchase limits, and store employee role management.'
+package: BudHound
+core_version_requirement: ^10
+dependencies:
+  - drupal:commerce_store
+  - drupal:commerce_order
+  - drupal:user

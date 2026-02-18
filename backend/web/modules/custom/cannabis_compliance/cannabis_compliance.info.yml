@@ -1,0 +1,9 @@
+name: 'Cannabis Compliance'
+type: module
+description: 'Enforces CA cannabis compliance: age verification, purchase limits, delivery zone restrictions, and ID verification workflows.'
+package: BudHound
+core_version_requirement: ^10
+dependencies:
+  - drupal:commerce_order
+  - drupal:user
+  - drupal:file

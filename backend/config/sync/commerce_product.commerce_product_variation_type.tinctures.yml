@@ -1,0 +1,9 @@
+langcode: en
+status: true
+dependencies: {}
+id: tinctures
+label: 'Tinctures & Oils'
+orderItemType: default
+generateTitle: true
+traits: {}
+locked: false

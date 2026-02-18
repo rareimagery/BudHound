@@ -1,0 +1,9 @@
+langcode: en
+status: true
+dependencies: {}
+id: concentrates
+label: Concentrates
+orderItemType: default
+generateTitle: true
+traits: {}
+locked: false
